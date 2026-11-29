@@ -2,7 +2,7 @@
 from pathlib import Path
 
 import osmnx as ox
-
+ox.settings.overpass_url = "https://overpass.private.coffee/api"
 
 def download_pedestrian_network(place: str):
     """

@@ -1,13 +1,34 @@
 import React from "react";
+import L from "leaflet";
 import { useEffect, useState } from "react";
 import {
   MapContainer,
   TileLayer,
   GeoJSON,
-  ZoomControl
+  ZoomControl,
+  useMap
 } from "react-leaflet";
 
 import "./App.css";
+
+function FitMapToNetwork({ network }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!network || !network.features?.length) return;
+
+    const bounds = L.geoJSON(network).getBounds();
+
+    if (bounds.isValid()) {
+      map.fitBounds(bounds, {
+        padding: [30, 30],
+        maxZoom: 17
+      });
+    }
+  }, [network, map]);
+
+  return null;
+}
 
 function App() {
   const [network, setNetwork] = useState(null);
@@ -127,7 +148,7 @@ function App() {
               />
 
               <ZoomControl position="bottomright" />
-
+              <FitMapToNetwork network={network} />
               {network && (
                 <GeoJSON
                   key={segmentCount}

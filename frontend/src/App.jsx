@@ -137,11 +137,16 @@ function App() {
             )}
 
             <MapContainer
-              center={[12.9716, 77.6412]}
-              zoom={15}
-              zoomControl={false}
-              className="walkwise-map"
-            >
+               center={[12.9716, 77.6412]}
+               zoom={15}
+               zoomControl={false}
+               dragging={true}
+               touchZoom={true}
+               scrollWheelZoom={true}
+               doubleClickZoom={true}
+               keyboard={true}
+               className="walkwise-map"
+              >
               <TileLayer
                 attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"

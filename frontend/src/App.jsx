@@ -1,7 +1,6 @@
 
-import React from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import L from "leaflet";
-import { useEffect, useState } from "react";
 import {
   MapContainer,
   TileLayer,
@@ -12,18 +11,71 @@ import {
 
 import "./App.css";
 
-// Automatically fit the map to the pedestrian network
+const CATEGORIES = [
+  { name: "Residential roads", color: "#64748b" },
+  { name: "Major roads", color: "#d97757" },
+  { name: "Service roads", color: "#e5a33d" },
+  { name: "Paths", color: "#2496d8" },
+  { name: "Footways", color: "#16a36a" },
+  { name: "Living streets", color: "#9b72cf" }
+];
+
+const ACCESSIBILITY_ATTRIBUTES = [
+  "width",
+  "surface",
+  "smoothness",
+  "lit",
+  "access",
+  "incline",
+  "kerb",
+  "tactile_paving",
+  "crossing"
+];
+
+function getInfrastructureType(feature) {
+  const highway = String(
+    feature.properties?.highway || ""
+  ).toLowerCase();
+
+  if (highway.includes("footway")) return "Footways";
+  if (highway.includes("path")) return "Paths";
+  if (highway.includes("living_street")) return "Living streets";
+  if (highway.includes("service")) return "Service roads";
+  if (highway.includes("residential")) return "Residential roads";
+
+  if (
+    highway.includes("primary") ||
+    highway.includes("secondary") ||
+    highway.includes("tertiary")
+  ) {
+    return "Major roads";
+  }
+
+  return "Other";
+}
+
+function getInfrastructureStyle(feature) {
+  const type = getInfrastructureType(feature);
+  const category = CATEGORIES.find((item) => item.name === type);
+
+  return {
+    color: category?.color || "#94a3b8",
+    weight: type === "Footways" || type === "Paths" ? 4 : 3,
+    opacity: 0.9
+  };
+}
+
 function FitMapToNetwork({ network }) {
   const map = useMap();
 
   useEffect(() => {
-    if (!network || !network.features?.length) return;
+    if (!network?.features?.length) return;
 
     const bounds = L.geoJSON(network).getBounds();
 
     if (bounds.isValid()) {
       map.fitBounds(bounds, {
-        padding: [30, 30],
+        padding: [35, 35],
         maxZoom: 17
       });
     }
@@ -32,56 +84,20 @@ function FitMapToNetwork({ network }) {
   return null;
 }
 
-// Assign colours based on infrastructure type
-function getInfrastructureStyle(feature) {
-  const highway = String(
-    feature.properties?.highway || ""
-  ).toLowerCase();
-
-  if (highway.includes("footway")) {
-    return { color: "#16a36a", weight: 4, opacity: 0.9 };
-  }
-
-  if (highway.includes("path")) {
-    return { color: "#2496d8", weight: 4, opacity: 0.9 };
-  }
-
-  if (highway.includes("living_street")) {
-    return { color: "#9b72cf", weight: 3, opacity: 0.85 };
-  }
-
-  if (highway.includes("service")) {
-    return { color: "#e5a33d", weight: 3, opacity: 0.85 };
-  }
-
-  if (highway.includes("residential")) {
-    return { color: "#64748b", weight: 3, opacity: 0.8 };
-  }
-
-  if (
-    highway.includes("primary") ||
-    highway.includes("secondary") ||
-    highway.includes("tertiary")
-  ) {
-    return { color: "#d97757", weight: 3, opacity: 0.85 };
-  }
-
-  return { color: "#94a3b8", weight: 2, opacity: 0.7 };
-}
-
 function App() {
   const [network, setNetwork] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [selectedTypes, setSelectedTypes] = useState(
+    CATEGORIES.map((category) => category.name)
+  );
 
-  // Fetch pedestrian network from the backend
   useEffect(() => {
     fetch("http://127.0.0.1:8000/api/network")
       .then((response) => {
         if (!response.ok) {
           throw new Error("Unable to load pedestrian network.");
         }
-
         return response.json();
       })
       .then((data) => {
@@ -94,57 +110,44 @@ function App() {
       });
   }, []);
 
-  // Total number of pedestrian segments
   const segmentCount = network?.features?.length ?? 0;
 
-  // Calculate infrastructure category counts
-  const infrastructureCounts =
-    network?.features?.reduce((counts, feature) => {
-      const highway = String(
-        feature.properties?.highway || ""
-      ).toLowerCase();
+  const infrastructureCounts = useMemo(() => {
+    const counts = {};
 
-      let type = "Other";
+    CATEGORIES.forEach((category) => {
+      counts[category.name] = 0;
+    });
 
-      if (highway.includes("footway")) {
-        type = "Footways";
-      } else if (highway.includes("path")) {
-        type = "Paths";
-      } else if (highway.includes("living_street")) {
-        type = "Living streets";
-      } else if (highway.includes("service")) {
-        type = "Service roads";
-      } else if (highway.includes("residential")) {
-        type = "Residential roads";
-      } else if (
-        highway.includes("primary") ||
-        highway.includes("secondary") ||
-        highway.includes("tertiary")
-      ) {
-        type = "Major roads";
-      }
+    if (network?.features) {
+      network.features.forEach((feature) => {
+        const type = getInfrastructureType(feature);
 
-      counts[type] = (counts[type] || 0) + 1;
+        if (counts[type] !== undefined) {
+          counts[type] += 1;
+        }
+      });
+    }
 
-      return counts;
-    }, {}) ?? {};
+    return counts;
+  }, [network]);
 
-  // Accessibility attributes to analyse
-  const accessibilityAttributes = [
-    "width",
-    "surface",
-    "smoothness",
-    "lit",
-    "access",
-    "incline",
-    "kerb",
-    "tactile_paving",
-    "crossing"
-  ];
+  const filteredFeatures = useMemo(() => {
+    if (!network) return null;
 
-  // Calculate data coverage for each accessibility attribute
-  const accessibilityCoverage = accessibilityAttributes.map(
-    (attribute) => {
+    return {
+      ...network,
+      features: network.features.filter((feature) =>
+        selectedTypes.includes(getInfrastructureType(feature))
+      )
+    };
+  }, [network, selectedTypes]);
+
+  const visibleSegmentCount =
+    filteredFeatures?.features?.length ?? 0;
+
+  const accessibilityCoverage = useMemo(() => {
+    return ACCESSIBILITY_ATTRIBUTES.map((attribute) => {
       const recorded =
         network?.features?.filter((feature) => {
           const value = feature.properties?.[attribute];
@@ -165,22 +168,32 @@ function App() {
             ? ((recorded / segmentCount) * 100).toFixed(1)
             : "0.0"
       };
-    }
-  );
+    });
+  }, [network, segmentCount]);
+
+  const toggleCategory = (categoryName) => {
+    setSelectedTypes((current) =>
+      current.includes(categoryName)
+        ? current.filter((name) => name !== categoryName)
+        : [...current, categoryName]
+    );
+  };
+
+  const showAllCategories = () => {
+    setSelectedTypes(CATEGORIES.map((category) => category.name));
+  };
+
+  const clearCategories = () => {
+    setSelectedTypes([]);
+  };
 
   return (
     <main className="app-shell">
-
-      {/* Top navigation */}
       <header className="topbar">
         <div className="brand">
           <div className="brand-mark">W</div>
-
           <div>
-            <h1>
-              walkwise<span>.</span>
-            </h1>
-
+            <h1>walkwise<span>.</span></h1>
             <p>KNOW THE PATH. WALK WITH CONFIDENCE.</p>
           </div>
         </div>
@@ -192,273 +205,206 @@ function App() {
       </header>
 
       <section className="dashboard">
-
-        {/* Sidebar */}
         <aside className="sidebar">
+          <div className="eyebrow">PEDESTRIAN INTELLIGENCE</div>
 
-          <div className="eyebrow">
-            PEDESTRIAN INTELLIGENCE
-          </div>
-
-          <h2>
-            Every path<br />
-            has a story.
-          </h2>
+          <h2>Every path<br />has a story.</h2>
 
           <p className="intro">
             Explore mapped pedestrian infrastructure.
             Discover what is known about the paths around you.
           </p>
 
-          {/* Total mapped segments */}
           <div className="data-card">
-            <span className="card-label">
-              MAPPED PEDESTRIAN SEGMENTS
-            </span>
-
-            <strong>
-              {loading ? "—" : segmentCount.toLocaleString()}
-            </strong>
-
+            <span className="card-label">MAPPED PEDESTRIAN SEGMENTS</span>
+            <strong>{loading ? "—" : segmentCount.toLocaleString()}</strong>
             <span className="card-caption">
               Retrieved from OpenStreetMap
             </span>
           </div>
 
-          {/* Infrastructure breakdown */}
-          <div className="infrastructure-stats">
-            <h3>INFRASTRUCTURE BREAKDOWN</h3>
+          <section className="analytics-section">
+            <div className="section-heading">
+              <span className="section-kicker">NETWORK OVERVIEW</span>
+              <h3>Infrastructure breakdown</h3>
+            </div>
 
-            {Object.entries(infrastructureCounts).map(
-              ([type, count]) => (
-                <div
-                  key={type}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    padding: "9px 0",
-                    borderBottom: "1px solid rgba(255,255,255,0.1)"
-                  }}
-                >
-                  <span>{type}</span>
-                  <strong>{count.toLocaleString()}</strong>
-                </div>
-              )
-            )}
-          </div>
-
-          {/* Accessibility data coverage */}
-          <div className="accessibility-coverage">
-            <h3>ACCESSIBILITY DATA COVERAGE</h3>
-
-            <p>
-              Percentage of pedestrian segments with recorded
-              information. Missing data does not mean inaccessible.
-            </p>
-
-            {accessibilityCoverage.map((item) => (
-              <div
-                key={item.attribute}
-                style={{ marginBottom: "16px" }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    marginBottom: "6px",
-                    fontSize: "13px"
-                  }}
-                >
-                  <span>
-                    {item.attribute
-                      .replace("_", " ")
-                      .toUpperCase()}
-                  </span>
-
-                  <strong>{item.percentage}%</strong>
-                </div>
-
-                <div
-                  style={{
-                    height: "7px",
-                    background: "#e5eae7",
-                    borderRadius: "10px",
-                    overflow: "hidden"
-                  }}
-                >
-                  <div
-                    style={{
-                      width: `${item.percentage}%`,
-                      height: "100%",
-                      background: "#16866d",
-                      borderRadius: "10px"
-                    }}
+            <div className="breakdown-list">
+              {CATEGORIES.map((category) => (
+                <div className="breakdown-row" key={category.name}>
+                  <span
+                    className="category-dot"
+                    style={{ background: category.color }}
                   />
+                  <span>{category.name}</span>
+                  <strong>
+                    {(infrastructureCounts[category.name] || 0).toLocaleString()}
+                  </strong>
                 </div>
+              ))}
+            </div>
+          </section>
 
-                <small style={{ color: "#718078" }}>
-                  {item.recorded} recorded · {item.missing} missing
-                </small>
-              </div>
-            ))}
-          </div>
+          <section className="analytics-section">
+            <div className="section-heading">
+              <span className="section-kicker">DATA QUALITY</span>
+              <h3>Accessibility data coverage</h3>
+            </div>
 
-          {/* Infrastructure distribution - outside the coverage loop */}
-          <div className="distribution-chart">
-            <h3>INFRASTRUCTURE DISTRIBUTION</h3>
-
-            <p>
-              Share of mapped pedestrian segments by
-              infrastructure type.
+            <p className="section-description">
+              Recorded information across mapped pedestrian segments.
+              Missing information does not mean inaccessible.
             </p>
 
-            {Object.entries(infrastructureCounts).map(
-              ([type, count]) => {
+            <div className="coverage-list">
+              {accessibilityCoverage.map((item) => (
+                <div className="coverage-item" key={item.attribute}>
+                  <div className="coverage-heading">
+                    <span>
+                      {item.attribute.replace("_", " ")}
+                    </span>
+                    <strong>{item.percentage}%</strong>
+                  </div>
+
+                  <div className="progress-track">
+                    <div
+                      className="progress-fill"
+                      style={{ width: `${item.percentage}%` }}
+                    />
+                  </div>
+
+                  <small>
+                    {item.recorded.toLocaleString()} recorded ·{" "}
+                    {item.missing.toLocaleString()} missing
+                  </small>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="analytics-section">
+            <div className="section-heading">
+              <span className="section-kicker">NETWORK COMPOSITION</span>
+              <h3>Infrastructure distribution</h3>
+            </div>
+
+            <div className="distribution-list">
+              {CATEGORIES.map((category) => {
+                const count = infrastructureCounts[category.name] || 0;
                 const percentage =
-                  segmentCount > 0
-                    ? (count / segmentCount) * 100
-                    : 0;
+                  segmentCount > 0 ? (count / segmentCount) * 100 : 0;
 
                 return (
-                  <div
-                    key={type}
-                    style={{ marginBottom: "18px" }}
-                  >
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        marginBottom: "6px",
-                        fontSize: "13px"
-                      }}
-                    >
-                      <span>{type}</span>
-
-                      <strong>
-                        {percentage.toFixed(1)}%
-                      </strong>
+                  <div className="distribution-item" key={category.name}>
+                    <div className="distribution-heading">
+                      <span>{category.name}</span>
+                      <strong>{percentage.toFixed(1)}%</strong>
                     </div>
 
-                    <div
-                      style={{
-                        height: "10px",
-                        background: "#e5eae7",
-                        borderRadius: "10px",
-                        overflow: "hidden"
-                      }}
-                    >
+                    <div className="progress-track">
                       <div
+                        className="progress-fill"
                         style={{
                           width: `${percentage}%`,
-                          height: "100%",
-                          background: "#16866d",
-                          borderRadius: "10px"
+                          background: category.color
                         }}
                       />
                     </div>
 
-                    <small style={{ color: "#718078" }}>
-                      {count.toLocaleString()} segments
-                    </small>
+                    <small>{count.toLocaleString()} segments</small>
                   </div>
                 );
-              }
-            )}
-          </div>
+              })}
+            </div>
+          </section>
 
-          {/* Map legend */}
-          <div className="legend">
-            <h3>INFRASTRUCTURE TYPES</h3>
-
-            <div className="legend-item">
-              <span
-                className="legend-line"
-                style={{ background: "#16a36a" }}
-              ></span>
-              Footways
+          <section className="legend-section">
+            <div className="section-heading">
+              <span className="section-kicker">MAP REFERENCE</span>
+              <h3>Infrastructure types</h3>
             </div>
 
-            <div className="legend-item">
-              <span
-                className="legend-line"
-                style={{ background: "#2496d8" }}
-              ></span>
-              Paths
-            </div>
+            {CATEGORIES.map((category) => (
+              <div className="legend-item" key={category.name}>
+                <span
+                  className="legend-line"
+                  style={{ background: category.color }}
+                />
+                {category.name}
+              </div>
+            ))}
+          </section>
 
-            <div className="legend-item">
-              <span
-                className="legend-line"
-                style={{ background: "#9b72cf" }}
-              ></span>
-              Living streets
-            </div>
-
-            <div className="legend-item">
-              <span
-                className="legend-line"
-                style={{ background: "#e5a33d" }}
-              ></span>
-              Service roads
-            </div>
-
-            <div className="legend-item">
-              <span
-                className="legend-line"
-                style={{ background: "#64748b" }}
-              ></span>
-              Residential roads
-            </div>
-
-            <div className="legend-item">
-              <span
-                className="legend-line"
-                style={{ background: "#d97757" }}
-              ></span>
-              Primary / secondary / tertiary roads
-            </div>
-
-            <div className="legend-item">
-              <span
-                className="legend-line"
-                style={{ background: "#94a3b8" }}
-              ></span>
-              Other infrastructure
-            </div>
-          </div>
-
-          {/* Data transparency notice */}
           <div className="notice">
             <strong>Data transparency</strong>
-
             <p>
               A mapped path is not necessarily an accessible path.
               Accessibility conditions have not yet been independently
               verified.
             </p>
           </div>
-
         </aside>
 
-        {/* Map section */}
         <section className="map-section">
-
           <div className="map-heading">
             <div>
-              <span className="eyebrow">
-                LIVE NETWORK VIEW
-              </span>
-
+              <span className="eyebrow">LIVE NETWORK VIEW</span>
               <h2>Explore the streets</h2>
+              <p>Filter the pedestrian network by infrastructure type.</p>
             </div>
 
-            <span className="map-tag">
-              OPENSTREETMAP DATA
-            </span>
+            <span className="map-tag">OPENSTREETMAP DATA</span>
+          </div>
+
+          <div className="map-toolbar">
+            <div className="filter-heading">
+              <div>
+                <span className="section-kicker">MAP FILTERS</span>
+                <strong>Infrastructure categories</strong>
+              </div>
+
+              <span className="visible-count">
+                {visibleSegmentCount.toLocaleString()}{" "}
+                <span>visible segments</span>
+              </span>
+            </div>
+
+            <div className="filter-actions">
+              <button type="button" onClick={showAllCategories}>
+                Show all
+              </button>
+              <button type="button" onClick={clearCategories}>
+                Clear all
+              </button>
+            </div>
+
+            <div className="filter-list">
+              {CATEGORIES.map((category) => {
+                const active = selectedTypes.includes(category.name);
+
+                return (
+                  <button
+                    type="button"
+                    key={category.name}
+                    className={`filter-chip ${active ? "active" : ""}`}
+                    onClick={() => toggleCategory(category.name)}
+                    aria-pressed={active}
+                  >
+                    <span
+                      className="filter-chip-dot"
+                      style={{ background: category.color }}
+                    />
+                    {category.name}
+                    <span className="filter-chip-count">
+                      {infrastructureCounts[category.name] || 0}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="map-wrapper">
-
             {loading && (
               <div className="map-message">
                 Loading pedestrian network...
@@ -472,15 +418,20 @@ function App() {
               </div>
             )}
 
+            {!loading && !error && visibleSegmentCount === 0 && (
+              <div className="map-message">
+                No infrastructure categories selected.
+                <p>Choose a category above or select Show all.</p>
+              </div>
+            )}
+
             <MapContainer
               center={[12.9716, 77.6412]}
               zoom={15}
               zoomControl={false}
               dragging={true}
-              touchZoom={true}
               scrollWheelZoom={true}
               doubleClickZoom={true}
-              keyboard={true}
               className="walkwise-map"
             >
               <TileLayer
@@ -492,18 +443,25 @@ function App() {
 
               <FitMapToNetwork network={network} />
 
-              {network && (
+              {filteredFeatures && visibleSegmentCount > 0 && (
                 <GeoJSON
-                  key={segmentCount}
-                  data={network}
+                  key={selectedTypes.join("|")}
+                  data={filteredFeatures}
                   style={getInfrastructureStyle}
                 />
               )}
             </MapContainer>
+          </div>
 
+          <div className="map-footer">
+            <span>
+              <span className="footer-status-dot"></span>
+              Network data loaded
+            </span>
+            <span>Source: OpenStreetMap</span>
+            <span>{segmentCount.toLocaleString()} total segments</span>
           </div>
         </section>
-
       </section>
     </main>
   );

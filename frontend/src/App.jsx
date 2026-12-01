@@ -113,6 +113,37 @@ function App() {
   counts[type] = (counts[type] || 0) + 1;
   return counts;
 }, {}) ?? {};
+
+  const accessibilityAttributes = [
+  "width",
+  "surface",
+  "smoothness",
+  "lit",
+  "access",
+  "incline",
+  "kerb",
+  "tactile_paving",
+  "crossing"
+];
+
+const accessibilityCoverage = accessibilityAttributes.map((attribute) => {
+  const recorded = network?.features?.filter((feature) => {
+    const value = feature.properties?.[attribute];
+
+    return value !== null &&
+      value !== undefined &&
+      String(value).trim() !== "";
+  }).length ?? 0;
+
+  return {
+    attribute,
+    recorded,
+    missing: segmentCount - recorded,
+    percentage: segmentCount > 0
+      ? ((recorded / segmentCount) * 100).toFixed(1)
+      : "0.0"
+  };
+});
   
   const segmentCount = network?.features?.length ?? 0;
 

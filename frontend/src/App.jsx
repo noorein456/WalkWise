@@ -201,6 +201,106 @@ const accessibilityCoverage = accessibilityAttributes.map((attribute) => {
     </div>
   ))}
 </div>
+
+          <div className="accessibility-coverage">
+  <h3>ACCESSIBILITY DATA COVERAGE</h3>
+
+  <p>
+    Percentage of pedestrian segments with recorded information.
+    Missing data does not mean inaccessible.
+  </p>
+
+  {accessibilityCoverage.map((item) => (
+    <div key={item.attribute} style={{ marginBottom: "16px" }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          marginBottom: "6px",
+          fontSize: "13px"
+        }}
+      >
+        <span>
+          {item.attribute.replace("_", " ").toUpperCase()}
+        </span>
+
+        <strong>{item.percentage}%</strong>
+      </div>
+
+      <div className="distribution-chart">
+  <h3>INFRASTRUCTURE DISTRIBUTION</h3>
+
+  <p>Share of mapped pedestrian segments by infrastructure type.</p>
+
+  {Object.entries(infrastructureCounts).map(([type, count]) => {
+    const percentage = segmentCount > 0
+      ? (count / segmentCount) * 100
+      : 0;
+
+    return (
+      <div key={type} style={{ marginBottom: "18px" }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            marginBottom: "6px",
+            fontSize: "13px"
+          }}
+        >
+          <span>{type}</span>
+          <strong>{percentage.toFixed(1)}%</strong>
+        </div>
+
+        <div
+          style={{
+            height: "10px",
+            background: "#e5eae7",
+            borderRadius: "10px",
+            overflow: "hidden"
+          }}
+        >
+          <div
+            style={{
+              width: `${percentage}%`,
+              height: "100%",
+              background: "#16866d",
+              borderRadius: "10px"
+            }}
+          />
+        </div>
+
+        <small style={{ color: "#718078" }}>
+          {count.toLocaleString()} segments
+        </small>
+      </div>
+    );
+  })}
+</div>
+      
+      <div
+        style={{
+          height: "7px",
+          background: "#e5eae7",
+          borderRadius: "10px",
+          overflow: "hidden"
+        }}
+      >
+        <div
+          style={{
+            width: `${item.percentage}%`,
+            height: "100%",
+            background: "#16866d",
+            borderRadius: "10px"
+          }}
+        />
+      </div>
+
+      <small style={{ color: "#718078" }}>
+        {item.recorded} recorded · {item.missing} missing
+      </small>
+    </div>
+  ))}
+</div>
           
           <div className="legend">
   <h3>INFRASTRUCTURE TYPES</h3>

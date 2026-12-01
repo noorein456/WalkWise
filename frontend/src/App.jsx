@@ -30,6 +30,40 @@ function FitMapToNetwork({ network }) {
   return null;
 }
 
+function getInfrastructureStyle(feature) {
+  const highway = String(feature.properties?.highway || "").toLowerCase();
+
+  if (highway.includes("footway")) {
+    return { color: "#16a36a", weight: 4, opacity: 0.9 };
+  }
+
+  if (highway.includes("path")) {
+    return { color: "#2496d8", weight: 4, opacity: 0.9 };
+  }
+
+  if (highway.includes("living_street")) {
+    return { color: "#9b72cf", weight: 3, opacity: 0.85 };
+  }
+
+  if (highway.includes("service")) {
+    return { color: "#e5a33d", weight: 3, opacity: 0.85 };
+  }
+
+  if (highway.includes("residential")) {
+    return { color: "#64748b", weight: 3, opacity: 0.8 };
+  }
+
+  if (
+    highway.includes("primary") ||
+    highway.includes("secondary") ||
+    highway.includes("tertiary")
+  ) {
+    return { color: "#d97757", weight: 3, opacity: 0.85 };
+  }
+
+  return { color: "#94a3b8", weight: 2, opacity: 0.7 };
+}
+
 function App() {
   const [network, setNetwork] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -53,6 +87,33 @@ function App() {
       });
   }, []);
 
+  const infrastructureCounts = network?.features?.reduce((counts, feature) => {
+  const highway = String(feature.properties?.highway || "").toLowerCase();
+
+  let type = "Other";
+
+  if (highway.includes("footway")) {
+    type = "Footways";
+  } else if (highway.includes("path")) {
+    type = "Paths";
+  } else if (highway.includes("living_street")) {
+    type = "Living streets";
+  } else if (highway.includes("service")) {
+    type = "Service roads";
+  } else if (highway.includes("residential")) {
+    type = "Residential roads";
+  } else if (
+    highway.includes("primary") ||
+    highway.includes("secondary") ||
+    highway.includes("tertiary")
+  ) {
+    type = "Major roads";
+  }
+
+  counts[type] = (counts[type] || 0) + 1;
+  return counts;
+}, {}) ?? {};
+  
   const segmentCount = network?.features?.length ?? 0;
 
   return (
@@ -91,17 +152,63 @@ function App() {
             </span>
           </div>
 
+         <div className="infrastructure-stats">
+  <h3>INFRASTRUCTURE BREAKDOWN</h3>
+
+  {Object.entries(infrastructureCounts).map(([type, count]) => (
+    <div
+      key={type}
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        padding: "9px 0",
+        borderBottom: "1px solid rgba(255,255,255,0.1)"
+      }}
+    >
+      <span>{type}</span>
+      <strong>{count.toLocaleString()}</strong>
+    </div>
+  ))}
+</div>
+          
           <div className="legend">
-            <h3>MAP LEGEND</h3>
-            <div className="legend-item">
-              <span className="legend-line mapped"></span>
-              Mapped pedestrian segment
-            </div>
-            <div className="legend-item">
-              <span className="legend-line unknown"></span>
-              Accessibility not yet assessed
-            </div>
-          </div>
+  <h3>INFRASTRUCTURE TYPES</h3>
+
+  <div className="legend-item">
+    <span className="legend-line" style={{ background: "#16a36a" }}></span>
+    Footways
+  </div>
+
+  <div className="legend-item">
+    <span className="legend-line" style={{ background: "#2496d8" }}></span>
+    Paths
+  </div>
+
+  <div className="legend-item">
+    <span className="legend-line" style={{ background: "#9b72cf" }}></span>
+    Living streets
+  </div>
+
+  <div className="legend-item">
+    <span className="legend-line" style={{ background: "#e5a33d" }}></span>
+    Service roads
+  </div>
+
+  <div className="legend-item">
+    <span className="legend-line" style={{ background: "#64748b" }}></span>
+    Residential roads
+  </div>
+
+  <div className="legend-item">
+    <span className="legend-line" style={{ background: "#d97757" }}></span>
+    Primary / secondary / tertiary roads
+  </div>
+
+  <div className="legend-item">
+    <span className="legend-line" style={{ background: "#94a3b8" }}></span>
+    Other infrastructure
+  </div>
+</div>
 
           <div className="notice">
             <strong>Data transparency</strong>
@@ -158,12 +265,8 @@ function App() {
                 <GeoJSON
                   key={segmentCount}
                   data={network}
-                  style={{
-                    color: "#16866d",
-                    weight: 3,
-                    opacity: 0.85
-                  }}
-                />
+                  style={getInfrastructureStyle}
+              />
               )}
             </MapContainer>
           </div>

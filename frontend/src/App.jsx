@@ -87,6 +87,8 @@ function App() {
       });
   }, []);
 
+  const segmentCount = network?.features?.length ?? 0;
+  
   const infrastructureCounts = network?.features?.reduce((counts, feature) => {
   const highway = String(feature.properties?.highway || "").toLowerCase();
 
@@ -145,7 +147,7 @@ const accessibilityCoverage = accessibilityAttributes.map((attribute) => {
   };
 });
   
-  const segmentCount = network?.features?.length ?? 0;
+
 
   return (
     <main className="app-shell">

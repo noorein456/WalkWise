@@ -32,6 +32,25 @@ const ACCESSIBILITY_ATTRIBUTES = [
   "crossing"
 ];
 
+const INSPECTOR_ATTRIBUTES = [
+  { key: "highway", label: "Infrastructure type" },
+  { key: "name", label: "Street name" },
+  { key: "length", label: "Segment length", unit: "m" },
+  { key: "width", label: "Width", unit: "m" },
+  { key: "surface", label: "Surface" },
+  { key: "smoothness", label: "Smoothness" },
+  { key: "lit", label: "Street lighting" },
+  { key: "access", label: "Access" },
+  { key: "incline", label: "Incline" },
+  { key: "kerb", label: "Kerb information" },
+  { key: "tactile_paving", label: "Tactile paving" },
+  { key: "crossing", label: "Crossing information" },
+  { key: "footway", label: "Footway type" },
+  { key: "bridge", label: "Bridge" },
+  { key: "oneway", label: "One-way" },
+  { key: "maxspeed", label: "Maximum speed" }
+];
+
 function getInfrastructureType(feature) {
   const highway = String(
     feature.properties?.highway || ""
@@ -65,6 +84,26 @@ function getInfrastructureStyle(feature) {
   };
 }
 
+function formatInspectorValue(value, unit) {
+  if (
+    value === null ||
+    value === undefined ||
+    String(value).trim() === ""
+  ) {
+    return "Not recorded";
+  }
+
+  if (typeof value === "boolean") {
+    return value ? "Yes" : "No";
+  }
+
+  if (Array.isArray(value)) {
+    return value.join(", ");
+  }
+
+  return unit ? `${value} ${unit}` : String(value);
+}
+
 function FitMapToNetwork({ network }) {
   const map = useMap();
 
@@ -88,6 +127,8 @@ function App() {
   const [network, setNetwork] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [selectedSegment, setSelectedSegment] = useState(null);
+
   const [selectedTypes, setSelectedTypes] = useState(
     CATEGORIES.map((category) => category.name)
   );
@@ -177,15 +218,30 @@ function App() {
         ? current.filter((name) => name !== categoryName)
         : [...current, categoryName]
     );
+
+    setSelectedSegment(null);
   };
 
   const showAllCategories = () => {
     setSelectedTypes(CATEGORIES.map((category) => category.name));
+    setSelectedSegment(null);
   };
 
   const clearCategories = () => {
     setSelectedTypes([]);
+    setSelectedSegment(null);
   };
+
+  // Attach a click handler to every displayed GeoJSON segment.
+  const handleEachFeature = (feature, layer) => {
+    layer.on({
+      click: () => {
+        setSelectedSegment(feature);
+      }
+    });
+  };
+
+  const selectedProperties = selectedSegment?.properties || {};
 
   return (
     <main className="app-shell">
@@ -260,9 +316,7 @@ function App() {
               {accessibilityCoverage.map((item) => (
                 <div className="coverage-item" key={item.attribute}>
                   <div className="coverage-heading">
-                    <span>
-                      {item.attribute.replace("_", " ")}
-                    </span>
+                    <span>{item.attribute.replace("_", " ")}</span>
                     <strong>{item.percentage}%</strong>
                   </div>
 
@@ -448,10 +502,67 @@ function App() {
                   key={selectedTypes.join("|")}
                   data={filteredFeatures}
                   style={getInfrastructureStyle}
+                  onEachFeature={handleEachFeature}
                 />
               )}
             </MapContainer>
           </div>
+
+          {/* Selected segment details */}
+          {selectedSegment && (
+            <section className="segment-inspector">
+              <div className="inspector-header">
+                <div>
+                  <span className="section-kicker">SEGMENT DETAILS</span>
+                  <h3>
+                    {selectedProperties.name || "Unnamed pedestrian segment"}
+                  </h3>
+                  <p>
+                    {getInfrastructureType(selectedSegment)} · OpenStreetMap
+                    feature
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  className="inspector-close"
+                  onClick={() => setSelectedSegment(null)}
+                  aria-label="Close segment details"
+                >
+                  ×
+                </button>
+              </div>
+
+              <div className="inspector-grid">
+                {INSPECTOR_ATTRIBUTES.map((attribute) => {
+                  const value = selectedProperties[attribute.key];
+                  const isMissing =
+                    value === null ||
+                    value === undefined ||
+                    String(value).trim() === "";
+
+                  return (
+                    <div
+                      className={`inspector-field ${isMissing ? "is-missing" : ""}`}
+                      key={attribute.key}
+                    >
+                      <span>{attribute.label}</span>
+                      <strong>
+                        {formatInspectorValue(value, attribute.unit)}
+                      </strong>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="inspector-note">
+                <strong>Important:</strong> These details reflect information
+                recorded in OpenStreetMap. "Not recorded" means the dataset
+                does not contain that attribute; it does not indicate that
+                the segment is inaccessible or accessible.
+              </div>
+            </section>
+          )}
 
           <div className="map-footer">
             <span>

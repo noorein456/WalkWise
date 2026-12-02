@@ -672,6 +672,144 @@ button {
   }
 
   .map-wrapper,
+
+  
+/* Pedestrian Segment Inspector */
+
+.segment-inspector {
+  padding: 22px;
+  border: 1px solid #dce9e0;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 7px 25px rgba(27, 54, 39, 0.05);
+  animation: inspector-appear 220ms ease;
+}
+
+@keyframes inspector-appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.inspector-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e8eee9;
+}
+
+.inspector-header h3 {
+  margin: 7px 0 5px;
+  color: #193b2d;
+  font-family: "Manrope", sans-serif;
+  font-size: 19px;
+  letter-spacing: -0.5px;
+}
+
+.inspector-header p {
+  margin: 0;
+  color: #829087;
+  font-size: 11px;
+}
+
+.inspector-close {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border: 1px solid #e3ebe5;
+  border-radius: 9px;
+  background: #f7faf8;
+  color: #587064;
+  font-size: 23px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.inspector-close:hover {
+  background: #eaf5ee;
+  color: #176b50;
+}
+
+.inspector-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+  margin-top: 18px;
+}
+
+.inspector-field {
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid #e5eee7;
+  border-radius: 10px;
+  background: #f8fbf9;
+}
+
+.inspector-field > span {
+  display: block;
+  margin-bottom: 7px;
+  color: #829087;
+  font-size: 10px;
+}
+
+.inspector-field strong {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #244b38;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.inspector-field.is-missing {
+  background: #fafaf8;
+  border-color: #eceee9;
+}
+
+.inspector-field.is-missing strong {
+  color: #9a8d79;
+  font-weight: 500;
+  font-style: italic;
+}
+
+.inspector-note {
+  margin-top: 17px;
+  padding: 13px 15px;
+  border-left: 3px solid #d9ad55;
+  border-radius: 7px;
+  background: #fffaf0;
+  color: #806e4d;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.inspector-note strong {
+  color: #66502b;
+}
+
+@media (max-width: 1050px) {
+  .inspector-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .inspector-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .segment-inspector {
+    padding: 15px;
+  }
+}
+
   .walkwise-map {
     min-height: 360px;
   }

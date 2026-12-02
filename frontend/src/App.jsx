@@ -1,96 +1,108 @@
+            <MapContainer
+              center={[12.9716, 77.6412]}
+              zoom={15}
+              zoomControl={false}
+              dragging={true}
+              scrollWheelZoom={true}
+              doubleClickZoom={true}
+              className="walkwise-map"
+            >
+              <TileLayer
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              />
 
-import React, { useEffect, useMemo, useState } from "react";
-import L from "leaflet";
-import {
-  MapContainer,
-  TileLayer,
-  GeoJSON,
-  ZoomControl,
-  useMap
-} from "react-leaflet";
+              <ZoomControl position="bottomright" />
 
-import "./App.css";
+              <FitMapToNetwork network={network} />
 
-const CATEGORIES = [
-  { name: "Residential roads", color: "#64748b" },
-  { name: "Major roads", color: "#d97757" },
-  { name: "Service roads", color: "#e5a33d" },
-  { name: "Paths", color: "#2496d8" },
-  { name: "Footways", color: "#16a36a" },
-  { name: "Living streets", color: "#9b72cf" }
-];
+              {filteredFeatures && visibleSegmentCount > 0 && (
+                <GeoJSON
+                  key={selectedTypes.join("|")}
+                  data={filteredFeatures}
+                  style={getInfrastructureStyle}
+                  onEachFeature={handleEachFeature}
+                />
+              )}
+            </MapContainer>
+          </div>
 
-const ACCESSIBILITY_ATTRIBUTES = [
-  "width",
-  "surface",
-  "smoothness",
-  "lit",
-  "access",
-  "incline",
-  "kerb",
-  "tactile_paving",
-  "crossing"
-];
+          {/* Selected segment details */}
+          {selectedSegment && (
+            <section className="segment-inspector">
+              <div className="inspector-header">
+                <div>
+                  <span className="section-kicker">SEGMENT DETAILS</span>
+                  <h3>
+                    {selectedProperties.name || "Unnamed pedestrian segment"}
+                  </h3>
+                  <p>
+                    {getInfrastructureType(selectedSegment)} · OpenStreetMap
+                    feature
+                  </p>
+                </div>
 
-const INSPECTOR_ATTRIBUTES = [
-  { key: "highway", label: "Infrastructure type" },
-  { key: "name", label: "Street name" },
-  { key: "length", label: "Approx. segment length", unit: "m" },
-  { key: "width", label: "Width", unit: "m" },
-  { key: "surface", label: "Surface" },
-  { key: "smoothness", label: "Smoothness" },
-  { key: "lit", label: "Street lighting" },
-  { key: "access", label: "Access" },
-  { key: "incline", label: "Incline" },
-  { key: "kerb", label: "Kerb information" },
-  { key: "tactile_paving", label: "Tactile paving" },
-  { key: "crossing", label: "Crossing information" },
-  { key: "footway", label: "Footway type" },
-  { key: "bridge", label: "Bridge" },
-  { key: "oneway", label: "One-way" },
-  { key: "maxspeed", label: "Maximum speed" }
-];
+                <button
+                  type="button"
+                  className="inspector-close"
+                  onClick={() => setSelectedSegment(null)}
+                  aria-label="Close segment details"
+                >
+                  ×
+                </button>
+              </div>
 
-function getInfrastructureType(feature) {
-  const highway = String(
-    feature.properties?.highway || ""
-  ).toLowerCase();
+              <div className="inspector-grid">
+                {INSPECTOR_ATTRIBUTES.map((attribute) => {
+                  const sourceValue = selectedProperties[attribute.key];
+                  const value =
+                    attribute.key === "length" &&
+                    (sourceValue === null ||
+                      sourceValue === undefined ||
+                      String(sourceValue).trim() === "")
+                      ? calculateFeatureLengthMeters(selectedSegment)
+                      : sourceValue;
 
-  if (highway.includes("footway")) return "Footways";
-  if (highway.includes("path")) return "Paths";
-  if (highway.includes("living_street")) return "Living streets";
-  if (highway.includes("service")) return "Service roads";
-  if (highway.includes("residential")) return "Residential roads";
+                  const isMissing =
+                    value === null ||
+                    value === undefined ||
+                    String(value).trim() === "";
 
-  if (
-    highway.includes("primary") ||
-    highway.includes("secondary") ||
-    highway.includes("tertiary")
-  ) {
-    return "Major roads";
-  }
+                  return (
+                    <div
+                      className={`inspector-field ${isMissing ? "is-missing" : ""}`}
+                      key={attribute.key}
+                    >
+                      <span>{attribute.label}</span>
+                      <strong>
+                        {formatInspectorValue(value, attribute.unit)}
+                      </strong>
+                    </div>
+                  );
+                })}
+              </div>
 
-  return "Other";
+              <div className="inspector-note">
+                <strong>Important:</strong> These details reflect information
+                recorded in OpenStreetMap. "Not recorded" means the dataset
+                does not contain that attribute; it does not indicate that
+                the segment is inaccessible or accessible.
+              </div>
+            </section>
+          )}
+
+          <div className="map-footer">
+            <span>
+              <span className="footer-status-dot"></span>
+              Network data loaded
+            </span>
+            <span>Source: OpenStreetMap</span>
+            <span>{segmentCount.toLocaleString()} total segments</span>
+          </div>
+        </section>
+      </section>
+    </main>
+  );
 }
 
-function getInfrastructureStyle(feature) {
-  const type = getInfrastructureType(feature);
-  const category = CATEGORIES.find((item) => item.name === type);
-
-  return {
-    color: category?.color || "#94a3b8",
-    weight: type === "Footways" || type === "Paths" ? 4 : 3,
-    opacity: 0.9
-  };
-}
-
-function calculateFeatureLengthMeters(feature) {
-  const geometry = feature?.geometry;
-
-  if (!geometry?.coordinates) return null;
-
-  let lines = [];
-
-  if (geometry.type === "LineString") {
-    lines = [geometry.coordinates];
-  } else if (geometry.type === "MultiLineString") {
+export default App;

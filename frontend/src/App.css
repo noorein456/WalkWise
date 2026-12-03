@@ -739,8 +739,16 @@ button {
 }
 
 .inspector-grid {
+  width: 100%;
+  min-width: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  /* Automatically adapt to the available screen width */
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 220px), 1fr)
+  );
+
   gap: 11px;
   margin-top: 18px;
 }
@@ -807,6 +815,8 @@ button {
 
   .segment-inspector {
     padding: 15px;
+    width: 100%;
+    min-width: 0;
   }
 }
 

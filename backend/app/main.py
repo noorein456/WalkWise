@@ -11,12 +11,15 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 
+# --------------------------------------------------
+# APPLICATION SETUP
+# --------------------------------------------------
+
 app = FastAPI(
     title="Walkwise API",
     description="Pedestrian infrastructure intelligence and accessibility-aware routing platform.",
     version="0.3.0"
 )
-
 
 app.add_middleware(
     CORSMiddleware,
@@ -26,6 +29,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+# --------------------------------------------------
+# FILE PATHS
+# --------------------------------------------------
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -43,21 +50,35 @@ GRAPHML_FILE = (
     / "pedestrian_network.graphml"
 )
 
-# Load the routing graph only once.
+
+# --------------------------------------------------
+# ROUTING GRAPH CACHE
+# --------------------------------------------------
+
 ROUTING_GRAPH = None
 
+
+# --------------------------------------------------
+# ROUTE REQUEST MODEL
+# --------------------------------------------------
 
 class RouteRequest(BaseModel):
     start_lat: float = Field(ge=-90, le=90)
     start_lon: float = Field(ge=-180, le=180)
+
     end_lat: float = Field(ge=-90, le=90)
     end_lon: float = Field(ge=-180, le=180)
 
+
+# --------------------------------------------------
+# LOAD PEDESTRIAN ROUTING NETWORK
+# --------------------------------------------------
 
 def get_routing_graph():
     global ROUTING_GRAPH
 
     if ROUTING_GRAPH is None:
+
         if not GRAPHML_FILE.exists():
             raise HTTPException(
                 status_code=404,
@@ -72,6 +93,8 @@ def get_routing_graph():
             ).to_undirected()
 
             print("Routing network loaded successfully!")
+            print("Total nodes:", len(ROUTING_GRAPH.nodes))
+            print("Total edges:", len(ROUTING_GRAPH.edges))
 
         except Exception as error:
             raise HTTPException(
@@ -81,6 +104,11 @@ def get_routing_graph():
 
     return ROUTING_GRAPH
 
+
+# --------------------------------------------------
+# HOME ENDPOINT
+# --------------------------------------------------
+
 @app.get("/")
 def home():
     return {
@@ -89,13 +117,24 @@ def home():
     }
 
 
+# --------------------------------------------------
+# HEALTH CHECK ENDPOINT
+# --------------------------------------------------
+
 @app.get("/health")
 def health_check():
-    return {"status": "healthy"}
+    return {
+        "status": "healthy"
+    }
 
+
+# --------------------------------------------------
+# PEDESTRIAN NETWORK ENDPOINT
+# --------------------------------------------------
 
 @app.get("/api/network")
 def get_pedestrian_network():
+
     if not GEOJSON_FILE.exists():
         raise HTTPException(
             status_code=404,
@@ -115,18 +154,28 @@ def get_pedestrian_network():
         )
 
 
+# --------------------------------------------------
+# ROUTING ENDPOINT
+# --------------------------------------------------
+
 @app.post("/api/route")
 def calculate_route(request: RouteRequest):
 
     graph = get_routing_graph()
 
     try:
-        # Find the nearest pedestrian-network nodes.
+
+        # Find the nearest pedestrian network node
+        # to the starting coordinates.
+
         start_node = ox.distance.nearest_nodes(
             graph,
             X=request.start_lon,
             Y=request.start_lat
         )
+
+        # Find the nearest pedestrian network node
+        # to the destination coordinates.
 
         end_node = ox.distance.nearest_nodes(
             graph,
@@ -134,33 +183,45 @@ def calculate_route(request: RouteRequest):
             Y=request.end_lat
         )
 
+        print("\n--- ROUTE REQUEST ---")
+        print("Start node:", start_node)
+        print("End node:", end_node)
+
         if start_node == end_node:
             raise HTTPException(
                 status_code=400,
                 detail="Start and destination are too close together."
             )
 
-        # Calculate the shortest route by distance.
+        # Calculate shortest walking route
+        # using edge distance as the weight.
+
         route_nodes = nx.shortest_path(
             graph,
-            start_node,
-            end_node,
+            source=start_node,
+            target=end_node,
             weight="length"
         )
 
-        # Convert the route edges into geographic features.
+        # Convert the selected route into geographic features.
+
         route_edges = ox.routing.route_to_gdf(
             graph,
             route_nodes
         )
 
-        # Build a GeoJSON FeatureCollection.
-        route_geojson = json.loads(route_edges.to_json())
+        # Convert route features into GeoJSON.
+
+        route_geojson = json.loads(
+            route_edges.to_json()
+        )
 
         # Calculate total route distance.
+
         total_distance = 0.0
 
         for index in range(len(route_nodes) - 1):
+
             edge_data = graph.get_edge_data(
                 route_nodes[index],
                 route_nodes[index + 1]
@@ -176,39 +237,79 @@ def calculate_route(request: RouteRequest):
             )
 
         # Estimate walking time at 4.5 km/h.
-        estimated_minutes = (total_distance / 1000) / 4.5 * 60
+
+        estimated_minutes = (
+            (total_distance / 1000) / 4.5
+        ) * 60
+
+        print("Route calculated successfully!")
+        print("Distance:", round(total_distance, 2), "meters")
+        print("---------------------\n")
 
         return {
             "status": "success",
-            "distance_meters": round(total_distance, 2),
-            "distance_km": round(total_distance / 1000, 2),
-            "estimated_walking_minutes": round(estimated_minutes),
+
+            "distance_meters": round(
+                total_distance, 2
+            ),
+
+            "distance_km": round(
+                total_distance / 1000, 2
+            ),
+
+            "estimated_walking_minutes": round(
+                estimated_minutes
+            ),
+
             "route": route_geojson,
+
             "notice": (
-                "This route is calculated using available pedestrian "
-                "network data. Accessibility conditions may be incomplete "
-                "or unverified."
+                "This route is calculated using available "
+                "pedestrian network data. Accessibility "
+                "conditions may be incomplete or unverified."
             )
         }
 
-       except nx.NetworkXNoPath:
+    # --------------------------------------------------
+    # ROUTING ERROR HANDLING
+    # --------------------------------------------------
+
+    except nx.NetworkXNoPath:
+
         start_component = nx.node_connected_component(
-            graph, start_node
+            graph,
+            start_node
         )
 
         end_component = nx.node_connected_component(
-            graph, end_node
+            graph,
+            end_node
         )
 
         print("\n--- ROUTING DIAGNOSTICS ---")
+
         print("Start node:", start_node)
         print("End node:", end_node)
 
-        print("Start coordinates:", graph.nodes[start_node])
-        print("End coordinates:", graph.nodes[end_node])
+        print(
+            "Start coordinates:",
+            graph.nodes[start_node]
+        )
 
-        print("Start component size:", len(start_component))
-        print("End component size:", len(end_component))
+        print(
+            "End coordinates:",
+            graph.nodes[end_node]
+        )
+
+        print(
+            "Start component size:",
+            len(start_component)
+        )
+
+        print(
+            "End component size:",
+            len(end_component)
+        )
 
         print(
             "Same connected component:",
@@ -223,6 +324,7 @@ def calculate_route(request: RouteRequest):
         )
 
     except nx.NodeNotFound:
+
         raise HTTPException(
             status_code=404,
             detail="A nearby pedestrian network node could not be found."
@@ -232,6 +334,9 @@ def calculate_route(request: RouteRequest):
         raise
 
     except Exception as error:
+
+        print("ROUTING ERROR:", str(error))
+
         raise HTTPException(
             status_code=500,
             detail=f"Route calculation failed: {str(error)}"

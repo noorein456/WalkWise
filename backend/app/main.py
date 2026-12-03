@@ -66,7 +66,9 @@ def get_routing_graph():
 
         try:
             print("Loading pedestrian routing network...")
-            ROUTING_GRAPH = ox.load_graphml(filepath=GRAPHML_FILE)
+           ROUTING_GRAPH = ox.load_graphml(
+              filepath=GRAPHML_FILE
+           ).to_undirected()
             print("Routing network loaded successfully!")
 
         except Exception as error:

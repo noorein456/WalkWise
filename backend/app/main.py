@@ -66,9 +66,11 @@ def get_routing_graph():
 
         try:
             print("Loading pedestrian routing network...")
-           ROUTING_GRAPH = ox.load_graphml(
-              filepath=GRAPHML_FILE
-           ).to_undirected()
+
+            ROUTING_GRAPH = ox.load_graphml(
+                filepath=GRAPHML_FILE
+            ).to_undirected()
+
             print("Routing network loaded successfully!")
 
         except Exception as error:
@@ -78,7 +80,6 @@ def get_routing_graph():
             )
 
     return ROUTING_GRAPH
-
 
 @app.get("/")
 def home():
@@ -190,36 +191,36 @@ def calculate_route(request: RouteRequest):
             )
         }
 
-   except nx.NetworkXNoPath:
-    start_component = nx.node_connected_component(
-        graph, start_node
-    )
+       except nx.NetworkXNoPath:
+        start_component = nx.node_connected_component(
+            graph, start_node
+        )
 
-    end_component = nx.node_connected_component(
-        graph, end_node
-    )
+        end_component = nx.node_connected_component(
+            graph, end_node
+        )
 
-    print("\n--- ROUTING DIAGNOSTICS ---")
-    print("Start node:", start_node)
-    print("End node:", end_node)
+        print("\n--- ROUTING DIAGNOSTICS ---")
+        print("Start node:", start_node)
+        print("End node:", end_node)
 
-    print("Start coordinates:", graph.nodes[start_node])
-    print("End coordinates:", graph.nodes[end_node])
+        print("Start coordinates:", graph.nodes[start_node])
+        print("End coordinates:", graph.nodes[end_node])
 
-    print("Start component size:", len(start_component))
-    print("End component size:", len(end_component))
+        print("Start component size:", len(start_component))
+        print("End component size:", len(end_component))
 
-    print(
-        "Same connected component:",
-        end_node in start_component
-    )
+        print(
+            "Same connected component:",
+            end_node in start_component
+        )
 
-    print("---------------------------\n")
+        print("---------------------------\n")
 
-    raise HTTPException(
-        status_code=404,
-        detail="No connected pedestrian route was found."
-    )
+        raise HTTPException(
+            status_code=404,
+            detail="No connected pedestrian route was found."
+        )
 
     except nx.NodeNotFound:
         raise HTTPException(

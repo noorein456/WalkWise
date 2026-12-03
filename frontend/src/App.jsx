@@ -163,9 +163,13 @@ function formatInspectorValue(value, unit) {
     return value.join(", ");
   }
 
+  // Format all metre measurements to one decimal place.
+  if (unit === "m" && Number.isFinite(Number(value))) {
+    return `${Number(value).toFixed(1)} m`;
+  }
+
   return unit ? `${value} ${unit}` : String(value);
 }
-
 function FitMapToNetwork({ network }) {
   const map = useMap();
 

@@ -74,6 +74,7 @@ class RouteRequest(BaseModel):
 # LOAD PEDESTRIAN ROUTING NETWORK
 # --------------------------------------------------
 
+
 def get_routing_graph():
     global ROUTING_GRAPH
 
@@ -88,13 +89,27 @@ def get_routing_graph():
         try:
             print("Loading pedestrian routing network...")
 
-            ROUTING_GRAPH = ox.load_graphml(
+            graph = ox.load_graphml(
                 filepath=GRAPHML_FILE
             ).to_undirected()
 
+            components = list(nx.connected_components(graph))
+
+            largest_component = max(
+                components,
+                key=len
+            )
+
+            ROUTING_GRAPH = graph.subgraph(
+                largest_component
+            ).copy()
+
             print("Routing network loaded successfully!")
-            print("Total nodes:", len(ROUTING_GRAPH.nodes))
-            print("Total edges:", len(ROUTING_GRAPH.edges))
+            print("Original nodes:", len(graph.nodes))
+            print("Original edges:", len(graph.edges))
+            print("Connected components:", len(components))
+            print("Largest component nodes:", len(ROUTING_GRAPH.nodes))
+            print("Largest component edges:", len(ROUTING_GRAPH.edges))
 
         except Exception as error:
             raise HTTPException(

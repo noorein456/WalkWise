@@ -212,6 +212,13 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selectedSegment, setSelectedSegment] = useState(null);
+  // Route selection and calculation
+  const [routeSelectionMode, setRouteSelectionMode] = useState(false);
+  const [routeStart, setRouteStart] = useState(null);
+  const [routeEnd, setRouteEnd] = useState(null);
+  const [routeData, setRouteData] = useState(null);
+  const [routeLoading, setRouteLoading] = useState(false);
+  const [routeError, setRouteError] = useState("");
 
   const [selectedTypes, setSelectedTypes] = useState(
     CATEGORIES.map((category) => category.name)
@@ -324,6 +331,24 @@ function App() {
       }
     });
   };
+
+  const handleMapClick = (location) => {
+  if (!routeSelectionMode) return;
+
+  if (!routeStart) {
+    setRouteStart(location);
+    setRouteEnd(null);
+    setRouteData(null);
+    setRouteError("");
+    return;
+  }
+
+  if (!routeEnd) {
+    setRouteEnd(location);
+    setRouteSelectionMode(false);
+  }
+};
+  
 
   const selectedProperties = selectedSegment?.properties || {};
 

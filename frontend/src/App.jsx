@@ -5,7 +5,10 @@ import {
   TileLayer,
   GeoJSON,
   ZoomControl,
-  useMap
+  CircleMarker,
+  Polyline,
+  useMap,
+  useMapEvents
 } from "react-leaflet";
 
 import "./App.css";
@@ -185,6 +188,21 @@ function FitMapToNetwork({ network }) {
       });
     }
   }, [network, map]);
+
+  return null;
+}
+
+function MapClickHandler({ enabled, onMapClick }) {
+  useMapEvents({
+    click(event) {
+      if (enabled) {
+        onMapClick({
+          lat: event.latlng.lat,
+          lon: event.latlng.lng
+        });
+      }
+    }
+  });
 
   return null;
 }

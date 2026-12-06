@@ -75,6 +75,7 @@ class RouteRequest(BaseModel):
 # --------------------------------------------------
 
 
+
 def get_routing_graph():
     global ROUTING_GRAPH
 
@@ -118,6 +119,7 @@ def get_routing_graph():
             )
 
     return ROUTING_GRAPH
+
 
 
 # --------------------------------------------------

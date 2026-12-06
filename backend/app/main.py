@@ -220,38 +220,98 @@ def calculate_route(request: RouteRequest):
             weight="length"
         )
 
-        # Convert the selected route into geographic features.
+       
+        # Build route geometry directly from graph edges.
 
-        route_edges = ox.routing.route_to_gdf(
-            graph,
-            route_nodes
-        )
-
-        # Convert route features into GeoJSON.
-
-        route_geojson = json.loads(
-            route_edges.to_json()
-        )
-
-        # Calculate total route distance.
-
+        route_coordinates = []
         total_distance = 0.0
 
         for index in range(len(route_nodes) - 1):
 
-            edge_data = graph.get_edge_data(
-                route_nodes[index],
-                route_nodes[index + 1]
-            )
+            u = route_nodes[index]
+            v = route_nodes[index + 1]
 
-            shortest_edge = min(
+            edge_data = graph.get_edge_data(u, v)
+
+            if not edge_data:
+                raise ValueError(
+                    f"Missing graph edge between {u} and {v}"
+                )
+
+            selected_edge = min(
                 edge_data.values(),
-                key=lambda edge: float(edge.get("length", 0))
+                key=lambda edge: float(
+                    edge.get("length", float("inf"))
+                )
             )
 
             total_distance += float(
-                shortest_edge.get("length", 0)
+                selected_edge.get("length", 0)
             )
+
+            geometry = selected_edge.get("geometry")
+
+            if geometry is not None and hasattr(geometry, "coords"):
+
+                edge_coordinates = [
+                    [float(point[0]), float(point[1])]
+                    for point in geometry.coords
+                ]
+
+            else:
+
+                edge_coordinates = [
+                    [
+                        float(graph.nodes[u]["x"]),
+                        float(graph.nodes[u]["y"])
+                    ],
+                    [
+                        float(graph.nodes[v]["x"]),
+                        float(graph.nodes[v]["y"])
+                    ]
+                ]
+
+            # Ensure coordinates follow the route direction.
+
+            u_x = float(graph.nodes[u]["x"])
+            u_y = float(graph.nodes[u]["y"])
+
+            forward_distance = (
+                (edge_coordinates[0][0] - u_x) ** 2
+                + (edge_coordinates[0][1] - u_y) ** 2
+            )
+
+            reverse_distance = (
+                (edge_coordinates[-1][0] - u_x) ** 2
+                + (edge_coordinates[-1][1] - u_y) ** 2
+            )
+
+            if reverse_distance < forward_distance:
+                edge_coordinates.reverse()
+
+            if route_coordinates:
+                route_coordinates.extend(edge_coordinates[1:])
+            else:
+                route_coordinates.extend(edge_coordinates)
+
+        # Create GeoJSON manually.
+
+        route_geojson = {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "properties": {
+                        "distance_meters": round(total_distance, 2)
+                    },
+                    "geometry": {
+                        "type": "LineString",
+                        "coordinates": route_coordinates
+                    }
+                }
+            ]
+        }
+
 
         # Estimate walking time at 4.5 km/h.
 

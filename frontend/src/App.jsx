@@ -350,6 +350,52 @@ function App() {
 };
   
 
+const findRoute = async () => {
+  if (!routeStart || !routeEnd) {
+    setRouteError("Please select both a starting point and destination.");
+    return;
+  }
+
+  setRouteLoading(true);
+  setRouteError("");
+  setRouteData(null);
+
+  try {
+    const response = await fetch("http://127.0.0.1:8000/api/route", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        start_lat: routeStart.lat,
+        start_lon: routeStart.lon,
+        end_lat: routeEnd.lat,
+        end_lon: routeEnd.lon
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || "Unable to calculate this route.");
+    }
+
+    setRouteData(data);
+  } catch (err) {
+    setRouteError(err.message || "Something went wrong while calculating the route.");
+  } finally {
+    setRouteLoading(false);
+  }
+};
+
+const clearRoute = () => {
+  setRouteStart(null);
+  setRouteEnd(null);
+  setRouteData(null);
+  setRouteError("");
+  setRouteSelectionMode(false);
+};
+
   const selectedProperties = selectedSegment?.properties || {};
 
   return (
@@ -565,6 +611,96 @@ function App() {
                 );
               })}
             </div>
+            
+<div className="route-toolbar">
+  <div className="route-toolbar-heading">
+    <div>
+      <span className="section-kicker">WALKWISE ROUTING</span>
+      <strong>Plan a walking route</strong>
+      <p>
+        Select two points on the map to calculate a pedestrian route.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      className="route-select-button"
+      onClick={() => {
+        setRouteStart(null);
+        setRouteEnd(null);
+        setRouteData(null);
+        setRouteError("");
+        setRouteSelectionMode(true);
+      }}
+    >
+      {routeSelectionMode ? "Selecting points..." : "Select route points"}
+    </button>
+  </div>
+
+  <div className="route-point-status">
+    <span>
+      <strong>Start:</strong>{" "}
+      {routeStart
+        ? `${routeStart.lat.toFixed(5)}, ${routeStart.lon.toFixed(5)}`
+        : "Not selected"}
+    </span>
+
+    <span>
+      <strong>Destination:</strong>{" "}
+      {routeEnd
+        ? `${routeEnd.lat.toFixed(5)}, ${routeEnd.lon.toFixed(5)}`
+        : "Not selected"}
+    </span>
+  </div>
+
+  {routeSelectionMode && (
+    <p className="route-instruction">
+      {!routeStart
+        ? "Click the map to choose your starting point."
+        : "Now click the map to choose your destination."}
+    </p>
+  )}
+
+  <div className="route-actions">
+    <button
+      type="button"
+      className="route-find-button"
+      onClick={findRoute}
+      disabled={!routeStart || !routeEnd || routeLoading}
+    >
+      {routeLoading ? "Calculating route..." : "Find route"}
+    </button>
+
+    <button
+      type="button"
+      className="route-clear-button"
+      onClick={clearRoute}
+    >
+      Clear route
+    </button>
+  </div>
+
+  {routeError && (
+    <p className="route-error">{routeError}</p>
+  )}
+
+  {routeData && (
+    <div className="route-result">
+      <div>
+        <span>ROUTE DISTANCE</span>
+        <strong>{routeData.distance_meters.toFixed(0)} m</strong>
+      </div>
+
+      <div>
+        <span>ESTIMATED WALKING TIME</span>
+        <strong>{routeData.estimated_walking_minutes} min</strong>
+      </div>
+
+      <p>{routeData.notice}</p>
+    </div>
+  )}
+</div>
+
           </div>
 
           <div className="map-wrapper">
@@ -605,6 +741,51 @@ function App() {
               <ZoomControl position="bottomright" />
 
               <FitMapToNetwork network={network} />
+              
+<MapClickHandler
+  enabled={routeSelectionMode}
+  onMapClick={handleMapClick}
+/>
+
+{routeStart && (
+  <CircleMarker
+    center={[routeStart.lat, routeStart.lon]}
+    radius={9}
+    pathOptions={{
+      color: "#ffffff",
+      weight: 3,
+      fillColor: "#16a36a",
+      fillOpacity: 1
+    }}
+  />
+)}
+
+{routeEnd && (
+  <CircleMarker
+    center={[routeEnd.lat, routeEnd.lon]}
+    radius={9}
+    pathOptions={{
+      color: "#ffffff",
+      weight: 3,
+      fillColor: "#d97757",
+      fillOpacity: 1
+    }}
+  />
+)}
+
+{routeData?.route?.features?.[0]?.geometry?.coordinates && (
+  <Polyline
+    positions={routeData.route.features[0].geometry.coordinates.map(
+      ([longitude, latitude]) => [latitude, longitude]
+    )}
+    pathOptions={{
+      color: "#087f5b",
+      weight: 6,
+      opacity: 0.9
+    }}
+  />
+)}
+
 
               {filteredFeatures && visibleSegmentCount > 0 && (
                 <GeoJSON

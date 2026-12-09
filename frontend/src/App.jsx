@@ -804,6 +804,49 @@ const clearRoute = () => {
       }}
     />
   </>
+  
+{/* Dashed connector from selected start to mapped route */}
+{routeStart && routeData.route.features[0]?.geometry?.coordinates?.length > 0 && (
+  <Polyline
+    positions={[
+      [routeStart.lat, routeStart.lon],
+      [
+        routeData.route.features[0].geometry.coordinates[0][1],
+        routeData.route.features[0].geometry.coordinates[0][0]
+      ]
+    ]}
+    pathOptions={{
+      color: "#f59e0b",
+      weight: 4,
+      opacity: 0.9,
+      dashArray: "7 8"
+    }}
+  />
+)}
+
+{/* Dashed connector from mapped route to selected destination */}
+{routeEnd && routeData.route.features[0]?.geometry?.coordinates?.length > 0 && (
+  <Polyline
+    positions={[
+      [
+        routeData.route.features[0].geometry.coordinates[
+          routeData.route.features[0].geometry.coordinates.length - 1
+        ][1],
+        routeData.route.features[0].geometry.coordinates[
+          routeData.route.features[0].geometry.coordinates.length - 1
+        ][0]
+      ],
+      [routeEnd.lat, routeEnd.lon]
+    ]}
+    pathOptions={{
+      color: "#f59e0b",
+      weight: 4,
+      opacity: 0.9,
+      dashArray: "7 8"
+    }}
+  />
+)}
+
 )}
 
 

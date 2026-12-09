@@ -17,7 +17,10 @@ from pydantic import BaseModel, Field
 
 app = FastAPI(
     title="Walkwise API",
-    description="Pedestrian infrastructure intelligence and accessibility-aware routing platform.",
+    description=(
+        "Pedestrian infrastructure intelligence and "
+        "accessibility-aware routing platform."
+    ),
     version="0.3.0"
 )
 
@@ -65,7 +68,6 @@ ROUTING_GRAPH = None
 class RouteRequest(BaseModel):
     start_lat: float = Field(ge=-90, le=90)
     start_lon: float = Field(ge=-180, le=180)
-
     end_lat: float = Field(ge=-90, le=90)
     end_lon: float = Field(ge=-180, le=180)
 
@@ -73,8 +75,6 @@ class RouteRequest(BaseModel):
 # --------------------------------------------------
 # LOAD PEDESTRIAN ROUTING NETWORK
 # --------------------------------------------------
-
-
 
 def get_routing_graph():
     global ROUTING_GRAPH
@@ -96,6 +96,9 @@ def get_routing_graph():
 
             components = list(nx.connected_components(graph))
 
+            if not components:
+                raise ValueError("The pedestrian network is empty.")
+
             largest_component = max(
                 components,
                 key=len
@@ -112,6 +115,9 @@ def get_routing_graph():
             print("Largest component nodes:", len(ROUTING_GRAPH.nodes))
             print("Largest component edges:", len(ROUTING_GRAPH.edges))
 
+        except HTTPException:
+            raise
+
         except Exception as error:
             raise HTTPException(
                 status_code=500,
@@ -119,7 +125,6 @@ def get_routing_graph():
             )
 
     return ROUTING_GRAPH
-
 
 
 # --------------------------------------------------
@@ -183,7 +188,7 @@ def calculate_route(request: RouteRequest):
     try:
 
         # Find the nearest pedestrian network node
-        # to the starting coordinates.
+        # to the selected starting point.
 
         start_node = ox.distance.nearest_nodes(
             graph,
@@ -192,7 +197,7 @@ def calculate_route(request: RouteRequest):
         )
 
         # Find the nearest pedestrian network node
-        # to the destination coordinates.
+        # to the selected destination.
 
         end_node = ox.distance.nearest_nodes(
             graph,
@@ -200,40 +205,45 @@ def calculate_route(request: RouteRequest):
             Y=request.end_lat
         )
 
-        
-# Get the actual coordinates of the nearest network nodes.
-start_node_data = graph.nodes[start_node]
-end_node_data = graph.nodes[end_node]
+        # Get the actual coordinates of the nearest nodes.
 
-snapped_start = {
-    "lat": float(start_node_data["y"]),
-    "lon": float(start_node_data["x"])
-}
+        start_node_data = graph.nodes[start_node]
+        end_node_data = graph.nodes[end_node]
 
-snapped_end = {
-    "lat": float(end_node_data["y"]),
-    "lon": float(end_node_data["x"])
-}
+        snapped_start = {
+            "lat": float(start_node_data["y"]),
+            "lon": float(start_node_data["x"])
+        }
 
-# Calculate the distance between selected points and network nodes.
-start_snap_distance = ox.distance.great_circle(
-    request.start_lat,
-    request.start_lon,
-    snapped_start["lat"],
-    snapped_start["lon"]
-)
+        snapped_end = {
+            "lat": float(end_node_data["y"]),
+            "lon": float(end_node_data["x"])
+        }
 
-end_snap_distance = ox.distance.great_circle(
-    request.end_lat,
-    request.end_lon,
-    snapped_end["lat"],
-    snapped_end["lon"]
-)
+        # Calculate the distance between selected points
+        # and their nearest network nodes.
 
+        start_snap_distance = ox.distance.great_circle(
+            request.start_lat,
+            request.start_lon,
+            snapped_start["lat"],
+            snapped_start["lon"]
+        )
+
+        end_snap_distance = ox.distance.great_circle(
+            request.end_lat,
+            request.end_lon,
+            snapped_end["lat"],
+            snapped_end["lon"]
+        )
 
         print("\n--- ROUTE REQUEST ---")
         print("Start node:", start_node)
         print("End node:", end_node)
+        print("Start snap distance:", round(start_snap_distance, 2), "m")
+        print("End snap distance:", round(end_snap_distance, 2), "m")
+
+        # Reject selections that snap to the same node.
 
         if start_node == end_node:
             raise HTTPException(
@@ -241,7 +251,7 @@ end_snap_distance = ox.distance.great_circle(
                 detail="Start and destination are too close together."
             )
 
-        # Calculate shortest walking route
+        # Calculate the shortest walking route
         # using edge distance as the weight.
 
         route_nodes = nx.shortest_path(
@@ -251,7 +261,6 @@ end_snap_distance = ox.distance.great_circle(
             weight="length"
         )
 
-       
         # Build route geometry directly from graph edges.
 
         route_coordinates = []
@@ -269,6 +278,8 @@ end_snap_distance = ox.distance.great_circle(
                     f"Missing graph edge between {u} and {v}"
                 )
 
+            # Select the shortest available parallel edge.
+
             selected_edge = min(
                 edge_data.values(),
                 key=lambda edge: float(
@@ -276,13 +287,21 @@ end_snap_distance = ox.distance.great_circle(
                 )
             )
 
-            total_distance += float(
+            edge_length = float(
                 selected_edge.get("length", 0)
             )
 
+            total_distance += edge_length
+
             geometry = selected_edge.get("geometry")
 
-            if geometry is not None and hasattr(geometry, "coords"):
+            # Use the actual road geometry when available.
+            # Fall back to a straight node-to-node segment.
+
+            if (
+                geometry is not None
+                and geometry.geom_type == "LineString"
+            ):
 
                 edge_coordinates = [
                     [float(point[0]), float(point[1])]
@@ -302,7 +321,8 @@ end_snap_distance = ox.distance.great_circle(
                     ]
                 ]
 
-            # Ensure coordinates follow the route direction.
+            # Ensure that the edge coordinates follow
+            # the direction of the calculated route.
 
             u_x = float(graph.nodes[u]["x"])
             u_y = float(graph.nodes[u]["y"])
@@ -320,12 +340,14 @@ end_snap_distance = ox.distance.great_circle(
             if reverse_distance < forward_distance:
                 edge_coordinates.reverse()
 
+            # Avoid duplicating the connecting coordinate.
+
             if route_coordinates:
                 route_coordinates.extend(edge_coordinates[1:])
             else:
                 route_coordinates.extend(edge_coordinates)
 
-        # Create GeoJSON manually.
+        # Create the route GeoJSON.
 
         route_geojson = {
             "type": "FeatureCollection",
@@ -343,7 +365,6 @@ end_snap_distance = ox.distance.great_circle(
             ]
         }
 
-
         # Estimate walking time at 4.5 km/h.
 
         estimated_minutes = (
@@ -356,10 +377,17 @@ end_snap_distance = ox.distance.great_circle(
 
         return {
             "status": "success",
+
             "snapped_start": snapped_start,
             "snapped_end": snapped_end,
-            "start_snap_distance_meters": round(start_snap_distance, 2),
-            "end_snap_distance_meters": round(end_snap_distance, 2),
+
+            "start_snap_distance_meters": round(
+                start_snap_distance, 2
+            ),
+
+            "end_snap_distance_meters": round(
+                end_snap_distance, 2
+            ),
 
             "distance_meters": round(
                 total_distance, 2
@@ -388,47 +416,9 @@ end_snap_distance = ox.distance.great_circle(
 
     except nx.NetworkXNoPath:
 
-        start_component = nx.node_connected_component(
-            graph,
-            start_node
-        )
-
-        end_component = nx.node_connected_component(
-            graph,
-            end_node
-        )
-
-        print("\n--- ROUTING DIAGNOSTICS ---")
-
+        print("No connected route was found.")
         print("Start node:", start_node)
         print("End node:", end_node)
-
-        print(
-            "Start coordinates:",
-            graph.nodes[start_node]
-        )
-
-        print(
-            "End coordinates:",
-            graph.nodes[end_node]
-        )
-
-        print(
-            "Start component size:",
-            len(start_component)
-        )
-
-        print(
-            "End component size:",
-            len(end_component)
-        )
-
-        print(
-            "Same connected component:",
-            end_node in start_component
-        )
-
-        print("---------------------------\n")
 
         raise HTTPException(
             status_code=404,

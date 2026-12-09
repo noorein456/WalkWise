@@ -773,18 +773,39 @@ const clearRoute = () => {
   />
 )}
 
+
 {routeData?.route?.features?.[0]?.geometry?.coordinates && (
-  <Polyline
-    positions={routeData.route.features[0].geometry.coordinates.map(
-      ([longitude, latitude]) => [latitude, longitude]
-    )}
-    pathOptions={{
-      color: "#087f5b",
-      weight: 6,
-      opacity: 0.9
-    }}
-  />
+  <>
+    {/* White outline makes the route visible over every map feature */}
+    <Polyline
+      positions={routeData.route.features[0].geometry.coordinates.map(
+        ([longitude, latitude]) => [latitude, longitude]
+      )}
+      pathOptions={{
+        color: "#ffffff",
+        weight: 11,
+        opacity: 0.95,
+        lineCap: "round",
+        lineJoin: "round"
+      }}
+    />
+
+    {/* Main calculated route */}
+    <Polyline
+      positions={routeData.route.features[0].geometry.coordinates.map(
+        ([longitude, latitude]) => [latitude, longitude]
+      )}
+      pathOptions={{
+        color: "#2563eb",
+        weight: 6,
+        opacity: 1,
+        lineCap: "round",
+        lineJoin: "round"
+      }}
+    />
+  </>
 )}
+
 
 
               {filteredFeatures && visibleSegmentCount > 0 && (

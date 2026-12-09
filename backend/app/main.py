@@ -200,6 +200,37 @@ def calculate_route(request: RouteRequest):
             Y=request.end_lat
         )
 
+        
+# Get the actual coordinates of the nearest network nodes.
+start_node_data = graph.nodes[start_node]
+end_node_data = graph.nodes[end_node]
+
+snapped_start = {
+    "lat": float(start_node_data["y"]),
+    "lon": float(start_node_data["x"])
+}
+
+snapped_end = {
+    "lat": float(end_node_data["y"]),
+    "lon": float(end_node_data["x"])
+}
+
+# Calculate the distance between selected points and network nodes.
+start_snap_distance = ox.distance.great_circle(
+    request.start_lat,
+    request.start_lon,
+    snapped_start["lat"],
+    snapped_start["lon"]
+)
+
+end_snap_distance = ox.distance.great_circle(
+    request.end_lat,
+    request.end_lon,
+    snapped_end["lat"],
+    snapped_end["lon"]
+)
+
+
         print("\n--- ROUTE REQUEST ---")
         print("Start node:", start_node)
         print("End node:", end_node)
@@ -325,6 +356,10 @@ def calculate_route(request: RouteRequest):
 
         return {
             "status": "success",
+            "snapped_start": snapped_start,
+            "snapped_end": snapped_end,
+            "start_snap_distance_meters": round(start_snap_distance, 2),
+            "end_snap_distance_meters": round(end_snap_distance, 2),
 
             "distance_meters": round(
                 total_distance, 2

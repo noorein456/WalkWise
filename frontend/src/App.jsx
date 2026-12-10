@@ -800,21 +800,43 @@ const clearRoute = () => {
 
 
 
-{routeData?.route?.features?.[0]?.geometry?.coordinates?.length > 0 && (
-  <>
-    {/* White outline */}
-    <Polyline
-      positions={routeData.route.features[0].geometry.coordinates.map(
-        ([longitude, latitude]) => [latitude, longitude]
-      )}
-      pathOptions={{
-        color: "#ffffff",
-        weight: 11,
-        opacity: 0.95,
-        lineCap: "round",
-        lineJoin: "round"
-      }}
-    />
+{/* Connector from selected start to mapped network */}
+{routeData?.snapped_start && routeStart && (
+  <Polyline
+    positions={[
+      [routeStart.lat, routeStart.lon],
+      [
+        routeData.snapped_start.lat,
+        routeData.snapped_start.lon
+      ]
+    ]}
+    pathOptions={{
+      color: "#16a36a",
+      weight: 3,
+      dashArray: "6 7",
+      opacity: 0.9
+    }}
+  />
+)}
+
+{/* Connector from selected destination to mapped network */}
+{routeData?.snapped_end && routeEnd && (
+  <Polyline
+    positions={[
+      [routeEnd.lat, routeEnd.lon],
+      [
+        routeData.snapped_end.lat,
+        routeData.snapped_end.lon
+      ]
+    ]}
+    pathOptions={{
+      color: "#d97757",
+      weight: 3,
+      dashArray: "6 7",
+      opacity: 0.9
+    }}
+  />
+)}
 
     {/* Main blue pedestrian route */}
     <Polyline

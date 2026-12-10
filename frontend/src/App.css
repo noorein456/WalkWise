@@ -943,53 +943,70 @@ button {
   border: 1px solid #d7e2da !important;
 }
 
+
 .route-result {
-  margin-top: 17px;
-  padding: 16px;
+  margin-top: 18px;
+  padding: 18px;
+  background: #f4f8f6;
+  border: 1px solid #dceae3;
+  border-radius: 14px;
+}
+
+.route-result-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 15px;
-  background: #ffffff;
-  border: 1px solid #dcebe2;
-  border-radius: 12px;
+  gap: 14px;
 }
 
-.route-result span {
-  display: block;
-  color: #718077;
+.route-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 13px;
+  background: #ffffff;
+  border: 1px solid #e4ece7;
+  border-radius: 10px;
+}
+
+.route-stat span {
+  color: #718078;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.7px;
+  letter-spacing: 0.07em;
+  line-height: 1.5;
 }
 
-.route-result strong {
-  display: block;
-  margin-top: 6px;
-  color: #176b45;
-  font-size: 23px;
+.route-stat strong {
+  color: #126b4c;
+  font-size: 22px;
+  font-weight: 750;
 }
 
-.route-result p {
-  grid-column: 1 / -1;
-  margin: 0;
-  color: #68786e;
+.route-result-notice {
+  margin-top: 14px;
+  padding: 12px;
+  background: #fff9ed;
+  border: 1px solid #f1e4c7;
+  border-radius: 9px;
+}
+
+.route-result-notice strong {
+  color: #8a5b17;
+  font-size: 12px;
+}
+
+.route-result-notice p {
+  margin: 6px 0 0;
+  color: #75664c;
   font-size: 12px;
   line-height: 1.6;
 }
 
-.route-error {
-  margin-top: 12px;
-  padding: 11px;
-  background: #fff0ed;
-  border-radius: 8px;
-  color: #b33b2e;
-  font-size: 13px;
-}
-
 @media (max-width: 600px) {
-  .route-toolbar {
-    padding: 15px;
+  .route-result-stats {
+    grid-template-columns: 1fr;
   }
+}
 
   .route-point-status {
     grid-template-columns: 1fr;

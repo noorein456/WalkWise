@@ -685,20 +685,45 @@ const clearRoute = () => {
   )}
 
   {routeData && (
-    <div className="route-result">
-      <div>
+  <div className="route-result">
+    <div className="route-result-stats">
+      <div className="route-stat">
         <span>ROUTE DISTANCE</span>
-        <strong>{routeData.distance_meters.toFixed(0)} m</strong>
+        <strong>
+          {Number(routeData.distance_meters).toFixed(0)} m
+        </strong>
       </div>
 
-      <div>
+      <div className="route-stat">
         <span>ESTIMATED WALKING TIME</span>
-        <strong>{routeData.estimated_walking_minutes} min</strong>
+        <strong>
+          {routeData.estimated_walking_minutes} min
+        </strong>
       </div>
 
-      <p>{routeData.notice}</p>
+      <div className="route-stat">
+        <span>START SNAP DISTANCE</span>
+        <strong>
+          {Number(routeData.start_snap_distance_meters).toFixed(1)} m
+        </strong>
+      </div>
+
+      <div className="route-stat">
+        <span>DESTINATION SNAP DISTANCE</span>
+        <strong>
+          {Number(routeData.end_snap_distance_meters).toFixed(1)} m
+        </strong>
+      </div>
     </div>
-  )}
+
+    <div className="route-result-notice">
+      <strong>Route data limitation</strong>
+      <p>
+        {routeData.notice}
+      </p>
+    </div>
+  </div>
+)}
 </div>
 
           </div>

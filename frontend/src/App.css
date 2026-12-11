@@ -1028,22 +1028,22 @@ button {
     font-size: 19px;
   }
 }
-.route-snap-warning {
-  margin-top: 12px;
-  padding: 13px;
-  background: #fff3ed;
-  border: 1px solid #f2c9b8;
-  border-radius: 10px;
-}
+ .route-snap-warning {
+   margin-top: 12px;
+   padding: 13px;
+   background: #fff3ed;
+   border: 1px solid #f2c9b8;
+   border-radius: 10px;
+ }
 
-.route-snap-warning strong {
-  color: #a4482b;
-  font-size: 12px;
-}
+ .route-snap-warning strong {
+   color: #a4482b;
+   font-size: 12px;
+ }
 
-.route-snap-warning p {
-  margin: 6px 0 0;
-  color: #795344;
-  font-size: 12px;
-  line-height: 1.6;
-}
+ .route-snap-warning p {
+   margin: 6px 0 0;
+   color: #795344;
+   font-size: 12px;
+   line-height: 1.6;
+ }

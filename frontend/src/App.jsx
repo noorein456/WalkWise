@@ -717,8 +717,21 @@ const clearRoute = () => {
     </div>
 
     <div className="route-result-notice">
-  <strong>Route data limitation</strong>
-  <p>{routeData.notice}</p>
+  <div className="notice-heading">
+    <span className="notice-icon">ⓘ</span>
+    <strong>About this route</strong>
+  </div>
+
+  <p>
+    This route follows the available mapped pedestrian network.
+    However, accessibility conditions such as footpath quality,
+    ramps, surface condition and obstructions may be incomplete
+    or unverified.
+  </p>
+
+  <span className="notice-footer">
+    Route guidance is not an accessibility guarantee.
+  </span>
 </div>
 
 {(

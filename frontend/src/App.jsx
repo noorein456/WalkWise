@@ -717,11 +717,24 @@ const clearRoute = () => {
     </div>
 
     <div className="route-result-notice">
-      <strong>Route data limitation</strong>
-      <p>
-        {routeData.notice}
-      </p>
-    </div>
+  <strong>Route data limitation</strong>
+  <p>{routeData.notice}</p>
+</div>
+
+{(
+  Number(routeData.start_snap_distance_meters) > 30 ||
+  Number(routeData.end_snap_distance_meters) > 30
+) && (
+  <div className="route-snap-warning">
+    <strong>Point-to-network distance warning</strong>
+    <p>
+      One or both selected points are more than 30 metres
+      from the mapped pedestrian network. The connecting
+      distance is approximate and has not been verified
+      as walkable.
+    </p>
+  </div>
+)}
   </div>
 )}
 </div>

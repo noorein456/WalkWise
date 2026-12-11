@@ -813,7 +813,9 @@ const clearRoute = () => {
 
 
 
-{/* Connector from selected start to mapped network */}
+{routeData && routeData.route?.features?.[0] && (
+  <>
+    {/* Connector from selected start to mapped network */}
 {routeData?.snapped_start && routeStart && (
   <Polyline
     positions={[

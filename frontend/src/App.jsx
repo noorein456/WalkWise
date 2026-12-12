@@ -20,7 +20,8 @@ const CATEGORIES = [
   { name: "Service roads", color: "#d69e2e" },
   { name: "Paths", color: "#8b5cf6" },
   { name: "Footways", color: "#16a36a" },
-  { name: "Living streets", color: "#0f766e" }
+  { name: "Living streets", color: "#0f766e" },
+  { name: "Other", color: "#94a3b8" }
 ];
 
 

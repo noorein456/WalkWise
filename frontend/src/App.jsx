@@ -13,14 +13,16 @@ import {
 
 import "./App.css";
 
+
 const CATEGORIES = [
   { name: "Residential roads", color: "#64748b" },
-  { name: "Major roads", color: "#d97757" },
-  { name: "Service roads", color: "#e5a33d" },
-  { name: "Paths", color: "#2496d8" },
+  { name: "Major roads", color: "#dc6b4a" },
+  { name: "Service roads", color: "#d69e2e" },
+  { name: "Paths", color: "#8b5cf6" },
   { name: "Footways", color: "#16a36a" },
-  { name: "Living streets", color: "#9b72cf" }
+  { name: "Living streets", color: "#0f766e" }
 ];
+
 
 const ACCESSIBILITY_ATTRIBUTES = [
   "width",

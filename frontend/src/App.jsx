@@ -78,16 +78,18 @@ function getInfrastructureType(feature) {
   return "Other";
 }
 
+
 function getInfrastructureStyle(feature) {
   const type = getInfrastructureType(feature);
   const category = CATEGORIES.find((item) => item.name === type);
 
   return {
-     color: category?.color || "#94a3b8",
-    weight: type === "Footways" || type === "Paths" ? 4 : 3,
-    opacity: 0.9
+    color: category?.color || "#94a3b8",
+    weight: type === "Footways" || type === "Paths" ? 3.2 : 2.2,
+    opacity: 0.75
   };
 }
+
 
 function calculateFeatureLengthMeters(feature) {
   const geometry = feature?.geometry;

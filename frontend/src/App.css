@@ -1139,3 +1139,13 @@ button {
   height: 5px;
 }
 
+.route-connection-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 13px;
+  margin-bottom: 14px;
+  background: #edf8f1;
+  border: 1px solid #ccebd7;
+  border-radius: 10px;
+}

@@ -1134,3 +1134,8 @@ button {
   flex-shrink: 0;
 }
 
+.route-legend-line {
+  background: #2563eb;
+  height: 5px;
+}
+

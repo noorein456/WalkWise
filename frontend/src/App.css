@@ -1117,3 +1117,20 @@ button {
   color: #126b4c;
   margin-bottom: 10px;
 }
+
+.map-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 8px 0;
+  font-size: 11px;
+  font-weight: 550;
+}
+
+.map-legend-line {
+  width: 20px;
+  height: 4px;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+

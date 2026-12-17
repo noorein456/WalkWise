@@ -1159,3 +1159,10 @@ button {
   background: #16a36a;
   box-shadow: 0 0 0 4px #d8f0e1;
 }
+
+.route-connection-status strong {
+  display: block;
+  color: #176b43;
+  font-size: 13px;
+  font-weight: 700;
+}

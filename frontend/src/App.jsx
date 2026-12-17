@@ -212,6 +212,53 @@ function MapClickHandler({ enabled, onMapClick }) {
   return null;
 }
 
+
+function MapLegend() {
+  const map = useMap();
+
+  useEffect(() => {
+    const legend = L.control({ position: "topright" });
+
+    legend.onAdd = () => {
+      const container = L.DomUtil.create("div", "walkwise-map-legend");
+
+      const categoryItems = CATEGORIES.map(
+        (category) => `
+          <div class="map-legend-item">
+            <span
+              class="map-legend-line"
+              style="background:${category.color}"
+            ></span>
+            <span>${category.name}</span>
+          </div>
+        `
+      ).join("");
+
+      container.innerHTML = `
+        <div class="map-legend-title">MAP LEGEND</div>
+        ${categoryItems}
+        <div class="map-legend-item">
+          <span class="map-legend-line route-legend-line"></span>
+          <span>Calculated route</span>
+        </div>
+      `;
+
+      L.DomEvent.disableClickPropagation(container);
+      L.DomEvent.disableScrollPropagation(container);
+
+      return container;
+    };
+
+    legend.addTo(map);
+
+    return () => {
+      legend.remove();
+    };
+  }, [map]);
+
+  return null;
+}
+
 function App() {
   const [network, setNetwork] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -795,6 +842,8 @@ const clearRoute = () => {
               />
 
               <ZoomControl position="bottomright" />
+
+              <MapLegend />
 
               <FitMapToNetwork network={network} />
               

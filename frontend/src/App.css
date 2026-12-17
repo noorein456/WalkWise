@@ -1099,3 +1099,13 @@ button {
   font-weight: 650;
 }
 
+.walkwise-map-legend {
+  background: rgba(255, 255, 255, 0.96);
+  padding: 13px 15px;
+  border: 1px solid #dce8e2;
+  border-radius: 12px;
+  box-shadow: 0 3px 14px rgba(20, 50, 40, 0.14);
+  min-width: 155px;
+  color: #33443c;
+  font-family: inherit;
+}

@@ -738,6 +738,15 @@ const clearRoute = () => {
 
   {routeData && (
   <div className="route-result">
+    <div className="route-connection-status">
+     <span className="route-status-dot"></span>
+     <div>
+       <strong>Pedestrian network route found</strong>
+       <p>
+         A connected route was found using the available mapped network.
+      </p>
+   </div>
+  </div>
     <div className="route-result-stats">
       <div className="route-stat">
         <span>ROUTE DISTANCE</span>

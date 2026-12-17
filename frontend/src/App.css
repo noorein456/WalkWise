@@ -1166,3 +1166,10 @@ button {
   font-size: 13px;
   font-weight: 700;
 }
+
+.route-connection-status p {
+  margin: 5px 0 0;
+  color: #527261;
+  font-size: 11px;
+  line-height: 1.5;
+}

@@ -1109,3 +1109,11 @@ button {
   color: #33443c;
   font-family: inherit;
 }
+
+.map-legend-title {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: #126b4c;
+  margin-bottom: 10px;
+}

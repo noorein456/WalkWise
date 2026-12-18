@@ -1227,3 +1227,11 @@ button {
   font-size: 12px;
   margin-bottom: 5px;
 }
+
+.route-point-item div > span {
+  display: block;
+  color: #64748b;
+  font-size: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}

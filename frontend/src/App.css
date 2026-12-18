@@ -1173,3 +1173,16 @@ button {
   font-size: 11px;
   line-height: 1.5;
 }
+
+.route-distance-category {
+  display: inline-block;
+  margin-top: 7px;
+  padding: 5px 10px;
+  background: #eaf2ff;
+  border: 1px solid #d4e3fa;
+  border-radius: 20px;
+  color: #285b9a;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}

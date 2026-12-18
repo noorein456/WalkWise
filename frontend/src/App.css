@@ -1205,3 +1205,10 @@ button {
   min-width: 0;
 }
 
+.route-point-indicator {
+  width: 10px;
+  height: 10px;
+  min-width: 10px;
+  margin-top: 4px;
+  border-radius: 50%;
+}

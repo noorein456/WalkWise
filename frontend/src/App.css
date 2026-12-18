@@ -1220,3 +1220,10 @@ button {
 .destination-indicator {
   background: #d97757;
 }
+
+.route-point-item strong {
+  display: block;
+  color: #334155;
+  font-size: 12px;
+  margin-bottom: 5px;
+}

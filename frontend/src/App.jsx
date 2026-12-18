@@ -749,11 +749,21 @@ const clearRoute = () => {
   </div>
     <div className="route-result-stats">
       <div className="route-stat">
-        <span>ROUTE DISTANCE</span>
-        <strong>
-          {Number(routeData.distance_meters).toFixed(0)} m
-        </strong>
-      </div>
+  <span>ROUTE DISTANCE</span>
+  <strong>
+    {Number(routeData.distance_meters).toFixed(0)} m
+  </strong>
+
+  <small className="route-distance-category">
+    {Number(routeData.distance_meters) < 500
+      ? "Short walk"
+      : Number(routeData.distance_meters) < 1000
+      ? "Moderate walk"
+      : Number(routeData.distance_meters) < 2000
+      ? "Longer walk"
+      : "Extended walk"}
+  </small>
+</div>
 
       <div className="route-stat">
         <span>ESTIMATED WALKING TIME</span>

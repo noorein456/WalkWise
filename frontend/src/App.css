@@ -1235,3 +1235,9 @@ button {
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+
+@media (max-width: 600px) {
+  .route-point-status {
+    grid-template-columns: 1fr;
+  }
+}

@@ -690,20 +690,30 @@ const clearRoute = () => {
   </div>
 
   <div className="route-point-status">
-    <span>
-      <strong>Start:</strong>{" "}
-      {routeStart
-        ? `${routeStart.lat.toFixed(5)}, ${routeStart.lon.toFixed(5)}`
-        : "Not selected"}
-    </span>
-
-    <span>
-      <strong>Destination:</strong>{" "}
-      {routeEnd
-        ? `${routeEnd.lat.toFixed(5)}, ${routeEnd.lon.toFixed(5)}`
-        : "Not selected"}
-    </span>
+  <div className="route-point-item">
+    <span className="route-point-indicator start-indicator"></span>
+    <div>
+      <strong>Starting point</strong>
+      <span>
+        {routeStart
+          ? `${routeStart.lat.toFixed(5)}, ${routeStart.lon.toFixed(5)}`
+          : "Waiting for selection"}
+      </span>
+    </div>
   </div>
+
+  <div className="route-point-item">
+    <span className="route-point-indicator destination-indicator"></span>
+    <div>
+      <strong>Destination</strong>
+      <span>
+        {routeEnd
+          ? `${routeEnd.lat.toFixed(5)}, ${routeEnd.lon.toFixed(5)}`
+          : "Waiting for selection"}
+      </span>
+    </div>
+  </div>
+</div>
 
   {routeSelectionMode && (
     <p className="route-instruction">

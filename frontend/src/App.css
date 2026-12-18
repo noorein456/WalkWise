@@ -1212,3 +1212,11 @@ button {
   margin-top: 4px;
   border-radius: 50%;
 }
+
+.start-indicator {
+  background: #16a36a;
+}
+
+.destination-indicator {
+  background: #d97757;
+}
